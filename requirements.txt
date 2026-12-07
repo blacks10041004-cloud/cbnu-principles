@@ -1,0 +1,10 @@
+﻿streamlit
+requests
+beautifulsoup4
+apscheduler
+google-genai[httpx]
+pypdf
+olefile
+lxml
+python-hwpx
+weasyprint
