@@ -1,7 +1,10 @@
 ﻿import os
 from urllib.parse import quote
 import streamlit as st
-
+import zipfile
+if not os.path.exists("data/regulations") and os.path.exists("regulations.zip"):
+    with zipfile.ZipFile("regulations.zip") as zf:
+        zf.extractall("data")
 st.set_page_config(page_title="충북대학교 운영원칙이", layout="wide")
 if "GEMINI_API_KEY" in st.secrets:
     os.environ["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]
