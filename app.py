@@ -1,10 +1,6 @@
 ﻿import os
 from urllib.parse import quote
 import streamlit as st
-from crawler import fetch_all_cbnu_regulations, extract_file_text
-from rag_engine import ask_chatbot, draft_report, draft_revision, update_vector_db
-from scheduler import start_scheduler
-from doc_exporter import make_report_pdf, make_report_hwpx, make_rule_hwpx_bytes
 
 st.set_page_config(page_title="충북대학교 운영원칙이", layout="wide")
 if "GEMINI_API_KEY" in st.secrets:
@@ -18,6 +14,12 @@ if "APP_PASSWORD" in st.secrets and not st.session_state.get("auth_ok"):
     elif pw:
         st.error("비밀번호가 올바르지 않습니다.")
     st.stop()
+
+from crawler import fetch_all_cbnu_regulations, extract_file_text
+from rag_engine import ask_chatbot, draft_report, draft_revision, update_vector_db
+from scheduler import start_scheduler
+from doc_exporter import make_report_pdf, make_report_hwpx, make_rule_hwpx_bytes
+
 if "scheduler_started" not in st.session_state:
     start_scheduler()
     st.session_state["scheduler_started"] = True
