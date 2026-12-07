@@ -1,14 +1,16 @@
-﻿import os
+﻿import os, zipfile
 from urllib.parse import quote
 import streamlit as st
-import zipfile
+
+st.set_page_config(page_title="충북대학교 운영원칙이", layout="wide")
 if not os.path.exists("data/regulations") and os.path.exists("regulations.zip"):
     with zipfile.ZipFile("regulations.zip") as zf:
         zf.extractall("data")
-st.set_page_config(page_title="충북대학교 운영원칙이", layout="wide")
+
 if "GEMINI_API_KEY" in st.secrets:
     os.environ["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]
     os.environ["GOOGLE_GENAI_HTTP_CLIENT"] = "httpx"
+
 if "APP_PASSWORD" in st.secrets and not st.session_state.get("auth_ok"):
     pw = st.text_input("접속 비밀번호를 입력하세요", type="password")
     if pw == st.secrets["APP_PASSWORD"]:
@@ -23,12 +25,11 @@ from rag_engine import ask_chatbot, draft_report, draft_revision, update_vector_
 from scheduler import start_scheduler
 from doc_exporter import make_report_pdf, make_report_hwpx, make_rule_hwpx_bytes
 
-if "scheduler_started" not in st.session_state:
+if os.name == "nt" and "scheduler_started" not in st.session_state:
     start_scheduler()
     st.session_state["scheduler_started"] = True
 
 st.title("충북대학교 운영원칙이 (학칙·규정·지침 AI 비서)")
-
 with st.sidebar:
     st.info("자동 업데이트: 매주 월요일 09:00")
     if st.button("지금 바로 규정집 최신화"):
