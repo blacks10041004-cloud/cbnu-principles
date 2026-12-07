@@ -2,7 +2,7 @@
 from urllib.parse import quote
 from google import genai
 
-ai_client = genai.Client()
+ai_client = None
 
 
 def update_vector_db(file_paths):
@@ -83,6 +83,9 @@ def search_rules(query, n=4):
     return ctx
 
 def ask_ai(prompt):
+    global ai_client
+    if ai_client is None:
+        ai_client = genai.Client()
     resp = ai_client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
     return resp.text
 
