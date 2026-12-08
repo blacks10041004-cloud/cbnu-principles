@@ -1,0 +1,42 @@
+name: Weekly CBNU Regulation Update
+
+on:
+  schedule:
+    # Every Monday 09:00 KST (00:00 UTC)
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-regulations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install crawler dependencies
+        run: |
+          pip install --no-cache-dir requests beautifulsoup4 pypdf olefile lxml python-hwpx
+
+      - name: Fetch latest CBNU regulations
+        run: |
+          python -c "from crawler import fetch_all_cbnu_regulations; changed = fetch_all_cbnu_regulations(); print('Changed files:', len(changed))"
+
+      - name: Commit and push if updated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/regulations data/originals data/hashes.json
+          if git diff --cached --quiet; then
+            echo "No regulation changes."
+          else
+            git commit -m "chore: weekly CBNU regulation update"
+            git push
+          fi
