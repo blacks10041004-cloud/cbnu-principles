@@ -117,6 +117,12 @@ def get_active_client():
   except:k=''
  if k:return genai.Client(api_key=k)
  raise RuntimeError('GEMINI_API_KEY missing')
+ k=os.environ.get('GEMINI_API_KEY','').strip()
+ if not k:
+  try:import streamlit as st;k=str(st.secrets.get('GEMINI_API_KEY','')).strip()
+  except:k=''
+ if k:return genai.Client(api_key=k)
+ raise RuntimeError('GEMINI_API_KEY missing')
 
 def ask_ai(prompt):
     import time
