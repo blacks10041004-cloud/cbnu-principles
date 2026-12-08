@@ -3,9 +3,14 @@ from urllib.parse import quote
 import streamlit as st
 
 st.set_page_config(page_title="충북대학교 운영원칙이", layout="wide")
-if not os.path.exists("data/regulations") and os.path.exists("regulations.zip"):
+import glob as _g
+if not _g.glob("data/regulations/*.txt") and os.path.exists("regulations.zip"):
+    os.makedirs("data/regulations", exist_ok=True)
     with zipfile.ZipFile("regulations.zip") as zf:
-        zf.extractall("data")
+        for m in zf.infolist():
+            if m.filename.endswith(".txt") and not m.is_dir():
+                with open(os.path.join("data/regulations", os.path.basename(m.filename)), "wb") as f:
+                    f.write(zf.read(m.filename))
 
 if "GEMINI_API_KEY" in st.secrets:
     os.environ["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]

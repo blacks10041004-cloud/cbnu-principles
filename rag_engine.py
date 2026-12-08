@@ -9,21 +9,17 @@ def update_vector_db(file_paths):
     return len(file_paths)
 
 def extract_keywords(query):
-    raw_words = re.findall(r"[가-힣a-zA-Z0-9]{2,}", query)
-    stop = ("에서", "은", "는", "이", "가", "을", "를", "의", "에", "으로", "어떻게", "되나요", "알려줘", "무엇인가요", "기준은", "관련", "있나요", "인가요")
-    kws = []
-    for w in raw_words:
-        for s in stop:
-            if w.endswith(s) and len(w) > len(s) + 1:
-                w = w[:-len(s)]
-        if w not in kws:
-            kws.append(w)
-        if len(w) >= 4:
-            for i in range(0, len(w) - 1, 2):
-                sub = w[i:i+2]
-                if sub not in kws:
-                    kws.append(sub)
-    return kws
+ ws=re.findall(r"[가-힣a-zA-Z0-9]{2,}",query)
+ st=("하려면","하면","하고","인가요","인가","인지","에서","으로","어떻게","되나요","알려줘","무엇인가요","기준은","관련","있나요","은","는","이","가","을","를","의","에","로","도","만","와","과")
+ kws=[]
+ for w in ws:
+  for s in st:
+   if w.endswith(s) and len(w)>len(s)+1:w=w[:-len(s)]
+  if len(w)>=2 and w not in kws:kws.append(w)
+  if len(w)>=3:
+   for i in range(0,len(w)-1,2):
+    if len(w[i:i+2])==2 and w[i:i+2] not in kws:kws.append(w[i:i+2])
+ return kws or ([query.strip()] if query.strip() else [])
 
 def extract_related_laws(text):
     patterns = [
@@ -62,8 +58,10 @@ def search_rules_detailed(query, n=4):
             cnt = text.count(kw)
             if cnt > 0:
                 score += min(cnt, 5) * weight
-                if best_pos == 0 and kw not in first_line:
-                    best_pos = text.find(kw)
+                if best_pos == 0:
+                    p=text.find(kw,len(first_line))
+                    if p!=-1:best_pos=p
+        if "충북대학교 학칙" in first_line and score>0:score+=6
         if score > 0:
             start = max(0, best_pos - 700)
             snippet = first_line + "\n" + text[start:start + 2600]
@@ -116,12 +114,22 @@ def get_active_client():
  return ai_client
 
 def ask_ai(prompt):
-    global ai_client
-    if ai_client is None:
-        ai_client = genai.Client()
-    resp = get_active_client().models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
-    log_usage(resp)
-    return resp.text
+    import time
+    client = get_active_client()
+    last_err = None
+    for m in ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"):
+        for _ in range(2):
+            try:
+                resp = client.models.generate_content(model=m, contents=prompt)
+                log_usage(resp)
+                return resp.text
+            except Exception as e:
+                last_err = e
+                if any(k in str(e) for k in ("503", "429", "UNAVAILABLE")):
+                    time.sleep(1.5)
+                    continue
+                break
+    return f"⚠️ 현재 AI 서버가 일시적으로 혼잡합니다. 잠시 후 다시 시도해 주세요. ({last_err})"
 
 def clean_report_text(text):
     text = re.sub(r"([IⅠⅡⅢⅣⅤ]+)\s*\.{2,}", r"\1.", text)
