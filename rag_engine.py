@@ -107,11 +107,16 @@ def get_usage_stats(days=7):
 
 def get_active_client():
  import os
+ from google import genai
  uk=os.environ.get('USER_GEMINI_API_KEY','').strip()
- if uk:
-  from google import genai
-  return genai.Client(api_key=uk)
- return ai_client
+ if uk:return genai.Client(api_key=uk)
+ if ai_client:return ai_client
+ k=os.environ.get('GEMINI_API_KEY','').strip()
+ if not k:
+  try:import streamlit as st;k=str(st.secrets.get('GEMINI_API_KEY','')).strip()
+  except:k=''
+ if k:return genai.Client(api_key=k)
+ raise RuntimeError('GEMINI_API_KEY missing')
 
 def ask_ai(prompt):
     import time
