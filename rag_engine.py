@@ -82,11 +82,45 @@ def search_rules(query, n=4):
     ctx, _ = search_rules_detailed(query, n=n)
     return ctx
 
+def log_usage(resp):
+ import json,os,datetime
+ os.makedirs('data',exist_ok=True)
+ p='data/api_usage.json'
+ try:d=json.load(open(p,encoding='utf-8'))
+ except:d={}
+ t=datetime.date.today().isoformat()
+ rec=d.get(t,{'calls':0,'prompt_tokens':0,'output_tokens':0})
+ rec['calls']+=1
+ um=getattr(resp,'usage_metadata',None)
+ if um:
+  rec['prompt_tokens']+=int(getattr(um,'prompt_token_count',0) or 0)
+  rec['output_tokens']+=int(getattr(um,'candidates_token_count',0) or 0)
+ d[t]=rec
+ open(p,'w',encoding='utf-8').write(json.dumps(d,ensure_ascii=False,indent=2))
+
+def get_usage_stats(days=7):
+ import json,datetime
+ try:d=json.load(open('data/api_usage.json',encoding='utf-8'))
+ except:d={}
+ td=datetime.date.today()
+ tr=d.get(td.isoformat(),{'calls':0,'prompt_tokens':0,'output_tokens':0})
+ h={(td-datetime.timedelta(days=i)).isoformat()[5:]:d.get((td-datetime.timedelta(days=i)).isoformat(),{}).get('calls',0) for i in range(days-1,-1,-1)}
+ return tr,h
+
+def get_active_client():
+ import os
+ uk=os.environ.get('USER_GEMINI_API_KEY','').strip()
+ if uk:
+  from google import genai
+  return genai.Client(api_key=uk)
+ return ai_client
+
 def ask_ai(prompt):
     global ai_client
     if ai_client is None:
         ai_client = genai.Client()
-    resp = ai_client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
+    resp = get_active_client().models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
+    log_usage(resp)
     return resp.text
 
 def clean_report_text(text):

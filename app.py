@@ -29,7 +29,32 @@ if os.name == "nt" and "scheduler_started" not in st.session_state:
     start_scheduler()
     st.session_state["scheduler_started"] = True
 
-st.title("충북대학교 운영원칙이 (학칙·규정·지침 AI 비서)")
+st.markdown("""<style>
+.cbnu-banner {
+    background: linear-gradient(135deg, #003876 0%, #1d4ed8 100%);
+    padding: 1.35rem 1.75rem;
+    border-radius: 12px;
+    color: #ffffff;
+    margin-bottom: 1.2rem;
+    box-shadow: 0 4px 14px rgba(0, 56, 118, 0.18);
+}
+.cbnu-banner h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.3;
+}
+.cbnu-banner p {
+    margin: 0.4rem 0 0 0;
+    font-size: 0.95rem;
+    color: #dbeafe;
+}
+</style>
+<div class="cbnu-banner">
+    <h1>🎓 충북대학교 운영원칙이</h1>
+    <p>충북대학교 학칙·규정·지침 AI 비서 · 매주 월요일 09:00 자동 최신화</p>
+</div>""", unsafe_allow_html=True)
 with st.sidebar:
     st.info("자동 업데이트: 매주 월요일 09:00")
     if st.button("지금 바로 규정집 최신화"):
@@ -40,6 +65,59 @@ with st.sidebar:
             if changed:
                 update_vector_db(changed)
             status.update(label=f"완료! 최신 규정 {len(changed)}건 반영됨", state="complete")
+
+
+@st.dialog('Gemini API 키 발급 및 입력 안내')
+def show_api_guide():
+ st.markdown("""**1단계: Google AI Studio 접속**
+- [Google AI Studio API 키 페이지](https://aistudio.google.com/app/api-keys)에 접속해 Google 계정으로 로그인합니다.
+
+**2단계: API 키 생성**
+- 오른쪽 위 API 키 만들기 버튼을 누르고 프로젝트를 선택해 키를 생성합니다.
+
+**3단계: 앱에 입력**
+- 생성된 키(AIza로 시작)를 복사해 왼쪽 사이드바의 내 Gemini API 키 입력칸에 붙여넣으면 즉시 본인 키로 동작합니다.
+- 비워두면 기본 공용 키가 사용됩니다.""")
+
+@st.dialog('충북대학교 운영원칙이 사용 가이드')
+def show_user_guide():
+ st.markdown("""**1. 규정 챗봇**
+- 규정 이름을 몰라도 궁금한 내용을 자연어로 질문하면 충북대 학칙·규정·지침 692건을 검색해 근거 조문과 함께 답변합니다.
+
+**2. 보고서 작성**
+- 주제·배경·필요성과 참고 파일을 입력하면 충북대 공문서 개조식 스타일의 보고서를 작성하고 PDF·HWPX 파일로 내려받을 수 있습니다.
+
+**3. 규정 개정 자동화**
+- 규정명과 개정 요청 내용을 입력하면 신·구조문대비표가 포함된 HWPX 파일을 생성합니다.
+
+**4. 자동 업데이트 및 사용량**
+- 매주 월요일 09:00에 규정을 자동 최신화하며, 사이드바에서 오늘 API 호출량과 최근 7일 추이를 확인할 수 있습니다.""")
+
+with st.sidebar:
+ st.divider()
+ st.markdown('### 🔑 API 키 및 안내')
+ uk=st.text_input('내 Gemini API 키 (선택)',type='password',placeholder='비워두면 기본 공용 키 사용',key='user_api_key_input')
+ import os as _os
+ _os.environ['USER_GEMINI_API_KEY']=uk.strip() if uk else ''
+ c1,c2=st.columns(2)
+ if c1.button('🔑 API 키 안내',use_container_width=True):show_api_guide()
+ if c2.button('📖 사용 가이드',use_container_width=True):show_user_guide()
+
+with st.sidebar:
+ st.divider()
+ st.markdown('### 📊 API 사용량 모니터')
+ try:
+  from rag_engine import get_usage_stats
+  ut,uh=get_usage_stats(7)
+  c=ut.get('calls',0)
+  st.progress(min(c/1000,1.0),text=f'오늘 호출: {c} / 1,000회')
+  st.caption(f"오늘 토큰: 입력 {ut.get('prompt_tokens',0):,} / 출력 {ut.get('output_tokens',0):,}")
+  if any(uh.values()):
+   st.caption('최근 7일 호출 추이')
+   st.bar_chart(uh,height=140)
+  else:st.caption('아직 기록된 사용량이 없습니다.')
+ except Exception as e:st.caption(f'Usage error: {e}')
+ st.link_button('AI Studio 공식 사용량 보기','https://aistudio.google.com/usage',use_container_width=True)
 
 tab1, tab2, tab3 = st.tabs(["규정 챗봇", "보고서 작성", "규정 개정 자동화"])
 with tab1:
